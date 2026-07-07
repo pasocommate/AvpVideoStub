@@ -518,7 +518,8 @@ namespace AvpVideoStub
             }
             else if (_renderTexture != null)
             {
-                _screenMaterial.mainTexture = _renderTexture;
+                _screenMaterial.mainTexture = GetCurrentOutputTexture();
+                ApplyTextureScaleOffset(_screenMaterial, ShouldAdvertiseVerticalFlip());
             }
         }
 
@@ -655,12 +656,10 @@ namespace AvpVideoStub
             if (runtimeMat == null)
                 return;
 
-            SetTextureIfPropertyExists(runtimeMat, "_MainTex", texture);
-            SetTextureIfPropertyExists(runtimeMat, "_EmissionMap", texture);
-            SetTextureIfPropertyExists(runtimeMat, "_BaseMap", texture);
-            SetTextureIfPropertyExists(runtimeMat, "_BaseColorMap", texture);
-            SetTextureIfPropertyExists(runtimeMat, "_SourceTexture", texture);
-            SetTextureIfPropertyExists(runtimeMat, "_VideoTex", texture);
+            SetTextureByKnownProperties(runtimeMat, texture);
+            ApplyTextureScaleOffset(runtimeMat, ShouldAdvertiseVerticalFlip());
+            SetTextureByKnownProperties(_screenMaterial, texture);
+            ApplyTextureScaleOffset(_screenMaterial, ShouldAdvertiseVerticalFlip());
         }
 
         private static readonly string[] KNOWN_TEXTURE_PROPS = {
@@ -688,12 +687,48 @@ namespace AvpVideoStub
             return null;
         }
 
+        private static void SetTextureByKnownProperties(Material mat, Texture texture)
+        {
+            if (mat == null) return;
+
+            for (int i = 0; i < KNOWN_TEXTURE_PROPS.Length; i++)
+                SetTextureIfPropertyExists(mat, KNOWN_TEXTURE_PROPS[i], texture);
+        }
+
         private static void SetTextureIfPropertyExists(Material mat, string propertyName, Texture texture)
         {
             if (mat == null || string.IsNullOrEmpty(propertyName) || !mat.HasProperty(propertyName))
                 return;
 
             mat.SetTexture(propertyName, texture);
+        }
+
+        private bool ShouldAdvertiseVerticalFlip()
+        {
+            if (_config == null || !_hasRequestedPlayback)
+                return false;
+
+            if (_config.playbackMode == StubPlaybackMode.VideoClip)
+                return _config.flipVideoVertically;
+
+            return _config.flipSlidesVertically;
+        }
+
+        private static void ApplyTextureScaleOffset(Material mat, bool flipY)
+        {
+            if (mat == null) return;
+
+            Vector2 scale = flipY ? new Vector2(1f, -1f) : Vector2.one;
+            Vector2 offset = flipY ? new Vector2(0f, 1f) : Vector2.zero;
+
+            for (int i = 0; i < KNOWN_TEXTURE_PROPS.Length; i++)
+            {
+                string propertyName = KNOWN_TEXTURE_PROPS[i];
+                if (!mat.HasProperty(propertyName)) continue;
+
+                mat.SetTextureScale(propertyName, scale);
+                mat.SetTextureOffset(propertyName, offset);
+            }
         }
 
         // ================================================================

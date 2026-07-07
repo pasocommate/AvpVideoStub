@@ -39,7 +39,6 @@ namespace AvpVideoStub
         private AudioSource _audioSource;
         private VideoPlayer _videoPlayer;
         private RenderTexture _renderTexture;
-        private RenderTexture _flippedRenderTexture;
         private StubState _state = StubState.Idle;
         private bool _autoplayAfterLoad;
         private bool _hasRequestedPlayback;
@@ -140,7 +139,7 @@ namespace AvpVideoStub
             if (_videoPlayer == null)
                 _videoPlayer = _config.gameObject.AddComponent<VideoPlayer>();
 
-            _renderTexture = new RenderTexture(1920, 1080, 0);
+            _renderTexture = new RenderTexture(1920, 1080, 0, RenderTextureFormat.ARGB32);
             _renderTexture.name = "AvpVideoStub_RT";
 
             _videoPlayer.source = VideoSource.VideoClip;
@@ -587,33 +586,12 @@ namespace AvpVideoStub
 
         private Texture GetVideoOutputTexture()
         {
-            Texture source = GetCurrentVideoSourceTexture();
-            if (source == null)
-                return null;
-
-            if (_config == null || !_config.flipVideoVertically)
-                return source;
-
-            if (!EnsureFlippedRenderTexture(source.width, source.height))
-                return source;
-
-            Graphics.Blit(source, _flippedRenderTexture, new Vector2(1f, -1f), new Vector2(0f, 1f));
-            return _flippedRenderTexture;
+            return GetCurrentVideoSourceTexture();
         }
 
         private Texture GetSlideOutputTexture(Texture source)
         {
-            if (source == null)
-                return null;
-
-            if (_config == null || !_config.flipSlidesVertically)
-                return source;
-
-            if (!EnsureFlippedRenderTexture(source.width, source.height))
-                return source;
-
-            Graphics.Blit(source, _flippedRenderTexture, new Vector2(1f, -1f), new Vector2(0f, 1f));
-            return _flippedRenderTexture;
+            return source;
         }
 
         private Texture GetCurrentVideoSourceTexture()
@@ -621,28 +599,6 @@ namespace AvpVideoStub
             if (_videoPlayer != null && _videoPlayer.texture != null)
                 return _videoPlayer.texture;
             return _renderTexture;
-        }
-
-        private bool EnsureFlippedRenderTexture(int width, int height)
-        {
-            if (width <= 0 || height <= 0)
-                return false;
-
-            if (_flippedRenderTexture != null &&
-                (_flippedRenderTexture.width != width || _flippedRenderTexture.height != height))
-            {
-                _flippedRenderTexture.Release();
-                Object.Destroy(_flippedRenderTexture);
-                _flippedRenderTexture = null;
-            }
-
-            if (_flippedRenderTexture == null)
-            {
-                _flippedRenderTexture = new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32);
-                _flippedRenderTexture.name = "AvpVideoStub_FlippedRT";
-            }
-
-            return true;
         }
 
         private void ApplyOutputTexture(Texture texture)

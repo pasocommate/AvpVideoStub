@@ -51,7 +51,7 @@ Some other notes:
 
 ## 🎉 Publishing a Release
 
-You can make a release by running the [Build Release](.github/workflows/release.yml) action. The version specified in your `package.json` file will be used to define the version of the release.
+`package.json` の version を更新してリリース準備コミットを作成し、`1.1.0` のような一致する semver タグを push するとリリースできます。[Build Release](.github/workflows/release.yml) action は、push されたタグ名と package version の一致を検証し、`.zip` と `.unitypackage` を作成して GitHub Release を公開します。`VPM_LISTING_REPO_TOKEN` が設定されている場合は、共有 VPM listing workflow も dispatch します。
 
 ## 📃 Rebuilding the Listing
 

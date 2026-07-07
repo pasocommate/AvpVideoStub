@@ -1,3 +1,4 @@
+using System.Reflection;
 using UnityEngine;
 using VRC.SDK3.Video.Components.AVPro;
 
@@ -40,6 +41,27 @@ namespace AvpVideoStub
                 Debug.Log($"{LOG_PREFIX}Injecting stub into '{player.gameObject.name}' (mode: {config.playbackMode})");
                 return new AvpStubInternal(player, config);
             };
+
+            VRCAVProVideoScreen.Initialize = screen =>
+            {
+                var player = GetScreenVideoPlayer(screen);
+                if (player == null)
+                    return;
+
+                var config = EnsureConfigOnPlayer(player);
+                config?.stubInternal?.RegisterScreen(screen);
+            };
+        }
+
+        private static VRCAVProVideoPlayer GetScreenVideoPlayer(VRCAVProVideoScreen screen)
+        {
+            if (screen == null)
+                return null;
+
+            FieldInfo videoPlayerField = typeof(VRCAVProVideoScreen)
+                .GetField("videoPlayer", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+
+            return videoPlayerField?.GetValue(screen) as VRCAVProVideoPlayer;
         }
 
         private static AvpVideoStubConfig FindTemplateConfig(AvpVideoStubConfig[] configs)

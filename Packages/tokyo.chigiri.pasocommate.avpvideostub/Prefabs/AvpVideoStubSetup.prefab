@@ -48,9 +48,9 @@ MonoBehaviour:
   audioClip: {fileID: 0}
   slideImages: []
   slideInterval: 5
-  flipSlidesVertically: 1
+  flipSlidesVertically: 0
   videoClip: {fileID: 0}
-  flipVideoVertically: 1
+  flipVideoVertically: 0
   minLoadLatency: 0.5
   maxLoadLatency: 3
   enableInstability: 0

@@ -89,6 +89,8 @@ namespace AvpVideoStub
 
             Debug.Log($"{LOG_PREFIX}Stub internal created for '{proxy.gameObject.name}'" +
                       (_config != null ? $" (mode: {_config.playbackMode})" : " (no config)"));
+
+            StartAutoPlayIfNeeded();
         }
 
         private void SetupPlayback()
@@ -100,6 +102,7 @@ namespace AvpVideoStub
 
             InitializeStreamClock();
             ResolveOutputRenderer();
+            RegisterExistingScreens();
             ApplyOutputTexture(_originalTexture);
 
             // Subscribe to Update for timer management
@@ -198,6 +201,108 @@ namespace AvpVideoStub
             }
 
             return null;
+        }
+
+        private void RegisterExistingScreens()
+        {
+            if (_playerProxy == null)
+                return;
+
+            var screens = Object.FindObjectsByType<VRCAVProVideoScreen>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None);
+            if (screens == null || screens.Length == 0)
+                return;
+
+            for (int i = 0; i < screens.Length; i++)
+                RegisterScreen(screens[i]);
+        }
+
+        internal void RegisterScreen(VRCAVProVideoScreen screen)
+        {
+            if (screen == null || GetScreenVideoPlayer(screen) != _playerProxy)
+                return;
+
+            var renderer = screen.GetComponent<Renderer>();
+            if (renderer == null)
+                return;
+
+            var material = GetScreenMaterial(renderer, GetScreenMaterialIndex(screen), GetScreenUseSharedMaterial(screen));
+            if (material == null)
+                return;
+
+            _outputRenderer = renderer;
+            _screenMaterial = material;
+
+            Texture original = null;
+            string textureProperty = GetScreenTextureProperty(screen);
+            if (!string.IsNullOrEmpty(textureProperty) && material.HasProperty(textureProperty))
+                original = material.GetTexture(textureProperty);
+            _originalTexture = original != null ? original : GetFirstKnownTexture(material);
+
+            ApplyOutputTexture(_hasRequestedPlayback ? GetCurrentOutputTexture() : _originalTexture);
+            Debug.Log($"{LOG_PREFIX}Registered AVPro screen '{screen.gameObject.name}'");
+        }
+
+        private static Material GetScreenMaterial(Renderer renderer, int materialIndex, bool useSharedMaterial)
+        {
+            if (renderer == null)
+                return null;
+
+            var materials = useSharedMaterial ? renderer.sharedMaterials : renderer.materials;
+            if (materials == null || materials.Length == 0)
+                return null;
+
+            int index = Mathf.Clamp(materialIndex, 0, materials.Length - 1);
+            return materials[index];
+        }
+
+        private static VRCAVProVideoPlayer GetScreenVideoPlayer(VRCAVProVideoScreen screen)
+        {
+            return GetFieldValue<VRCAVProVideoPlayer>(screen, "videoPlayer");
+        }
+
+        private static int GetScreenMaterialIndex(VRCAVProVideoScreen screen)
+        {
+            return GetFieldValue<int>(screen, "materialIndex");
+        }
+
+        private static string GetScreenTextureProperty(VRCAVProVideoScreen screen)
+        {
+            string textureProperty = GetFieldValue<string>(screen, "textureProperty");
+            return string.IsNullOrEmpty(textureProperty) ? "_MainTex" : textureProperty;
+        }
+
+        private static bool GetScreenUseSharedMaterial(VRCAVProVideoScreen screen)
+        {
+            return GetFieldValue<bool>(screen, "useSharedMaterial");
+        }
+
+        private void StartAutoPlayIfNeeded()
+        {
+            if (_config == null || _playerProxy == null || !GetPlayerAutoPlay(_playerProxy))
+                return;
+
+            Debug.Log($"{LOG_PREFIX}AutoPlay enabled, starting stub playback");
+            PlayURL(default);
+        }
+
+        private static bool GetPlayerAutoPlay(VRCAVProVideoPlayer player)
+        {
+            return GetFieldValue<bool>(player, "autoPlay");
+        }
+
+        private static T GetFieldValue<T>(object target, string fieldName)
+        {
+            if (target == null)
+                return default;
+
+            FieldInfo field = target.GetType()
+                .GetField(fieldName, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+            if (field == null)
+                return default;
+
+            object value = field.GetValue(target);
+            return value is T typed ? typed : default;
         }
 
         // ================================================================

@@ -35,14 +35,14 @@ namespace AvpVideoStub
         public float slideInterval = 5.0f;
 
         [Tooltip("AudioClip + スライドショー時に画像を上下反転して出力する")]
-        public bool flipSlidesVertically = true;
+        public bool flipSlidesVertically = false;
 
         [Header("Video Mode")]
         [Tooltip("ループ再生する動画クリップ (mp4 等)")]
         public VideoClip videoClip;
 
         [Tooltip("VideoClip モード時に映像を上下反転して出力する")]
-        public bool flipVideoVertically = true;
+        public bool flipVideoVertically = false;
 
         [Header("Latency Simulation")]
         [Tooltip("OnVideoReady までの最小遅延（秒）")]
